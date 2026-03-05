@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE FOLLOWING — Character Intelligence</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Crimson+Pro:ital,wght@0,300;0,400;1,300;1,400&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #080808;
+    --deep: #0e0e0e;
+    --surface: #141414;
+    --panel: #1a1a1a;
+    --border: #2a2a2a;
+    --red: #c0392b;
+    --red-bright: #e74c3c;
+    --red-glow: rgba(192,57,43,0.15);
+    --gold: #c9a84c;
+    --text: #e8e8e8;
+    --muted: #888;
+    --dim: #555;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  header {
+    background: var(--deep);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 70px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo { display: flex; align-items: baseline; gap: 12px; }
+  .logo-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 28px; letter-spacing: 6px; color: var(--red-bright);
+    text-shadow: 0 0 30px rgba(231,76,60,0.5);
+  }
+  .logo-sub { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 3px; text-transform: uppercase; }
+
+  .header-right { display: flex; align-items: center; gap: 24px; }
+
+  .live-indicator { display: flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 2px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--red); animation: pulse 1.5s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(192,57,43,0.5); }
+    50% { opacity: 0.6; box-shadow: 0 0 0 6px rgba(192,57,43,0); }
+  }
+
+  .api-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px; letter-spacing: 2px; color: var(--gold);
+    border: 1px solid var(--gold); padding: 4px 10px;
+    opacity: 0.7;
+  }
+
+  main { max-width: 1400px; margin: 0 auto; padding: 40px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 40px; }
+
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 24px; position: relative; overflow: hidden; transition: border-color 0.3s;
+  }
+  .stat-card::before { content: ''; position: absolute; top: 0; left: 0; width: 3px; height: 100%; background: var(--red); }
+  .stat-card:hover { border-color: var(--red); }
+  .stat-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-bottom: 12px; }
+  .stat-value { font-family: 'Bebas Neue', sans-serif; font-size: 48px; color: var(--text); line-height: 1; }
+  .stat-value.red { color: var(--red-bright); }
+  .stat-value.gold { color: var(--gold); }
+  .stat-sub { font-size: 13px; color: var(--dim); margin-top: 6px; font-style: italic; }
+
+  .controls { display: flex; gap: 12px; margin-bottom: 32px; flex-wrap: wrap; align-items: center; }
+
+  .search-box { flex: 1; min-width: 200px; position: relative; }
+  .search-box input {
+    width: 100%; background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); padding: 10px 16px 10px 40px;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px; letter-spacing: 1px;
+    outline: none; transition: border-color 0.3s;
+  }
+  .search-box input:focus { border-color: var(--red); }
+  .search-box input::placeholder { color: var(--dim); }
+  .search-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--dim); font-size: 14px; }
+
+  .filter-btn {
+    background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    padding: 10px 18px; font-family: 'JetBrains Mono', monospace; font-size: 11px;
+    letter-spacing: 2px; cursor: pointer; transition: all 0.2s; text-transform: uppercase;
+  }
+  .filter-btn:hover, .filter-btn.active { background: var(--red); border-color: var(--red); color: white; }
+  .filter-btn.active-season { background: transparent; border-color: var(--gold); color: var(--gold); }
+
+  .characters-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 2px; }
+
+  .char-card {
+    background: var(--surface); border: 1px solid var(--border);
+    cursor: pointer; transition: all 0.3s; position: relative; overflow: hidden;
+    animation: fadeIn 0.4s ease forwards; opacity: 0;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  .char-card:hover { border-color: var(--red); transform: translateY(-2px); box-shadow: 0 8px 32px rgba(192,57,43,0.2); z-index: 2; }
+
+  .char-banner { height: 6px; }
+  .char-body { padding: 20px; }
+  .char-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+  .char-name { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--text); line-height: 1.1; }
+  .char-id { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim); }
+  .char-actor { font-size: 13px; color: var(--muted); font-style: italic; margin-bottom: 12px; }
+  .char-desc { font-size: 14px; color: var(--muted); line-height: 1.5; margin-bottom: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .char-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .tag { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 1.5px; padding: 3px 8px; border: 1px solid; text-transform: uppercase; }
+  .tag-role-protagonist { border-color: #2980b9; color: #2980b9; }
+  .tag-role-antagonist { border-color: var(--red); color: var(--red); }
+  .tag-role-supporting { border-color: #7f8c8d; color: #7f8c8d; }
+  .tag-status-alive { border-color: #27ae60; color: #27ae60; }
+  .tag-status-deceased { border-color: #636e72; color: #636e72; }
+  .tag-status-unknown { border-color: #f39c12; color: #f39c12; }
+  .tag-affiliation { border-color: var(--gold); color: var(--gold); }
+
+  .char-footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 12px; }
+  .char-episodes { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim); }
+  .char-seasons { display: flex; gap: 4px; }
+  .season-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--dim); }
+  .season-dot.active { border-color: var(--red); color: var(--red); background: var(--red-glow); }
+  .kill-badge { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--red); display: flex; align-items: center; gap: 4px; }
+
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 500;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); border: 1px solid var(--border);
+    max-width: 680px; width: 90%; max-height: 85vh; overflow-y: auto;
+    position: relative; transform: translateY(20px); transition: transform 0.3s;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-header { height: 8px; }
+  .modal-body { padding: 32px; }
+  .modal-close {
+    position: absolute; top: 20px; right: 20px; background: none;
+    border: 1px solid var(--border); color: var(--muted); width: 32px; height: 32px;
+    cursor: pointer; font-size: 16px; transition: all 0.2s; display: flex; align-items: center; justify-content: center;
+  }
+  .modal-close:hover { border-color: var(--red); color: var(--red); }
+  .modal-name { font-family: 'Bebas Neue', sans-serif; font-size: 42px; letter-spacing: 4px; margin-bottom: 4px; margin-right: 50px; }
+  .modal-actor { font-size: 16px; color: var(--muted); font-style: italic; margin-bottom: 20px; }
+  .modal-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 24px; }
+  .modal-quote { border-left: 3px solid var(--red); padding: 12px 20px; background: var(--panel); font-style: italic; font-size: 16px; color: var(--text); margin-bottom: 24px; line-height: 1.6; }
+  .modal-desc { font-size: 16px; line-height: 1.7; color: var(--muted); margin-bottom: 24px; }
+  .modal-section-title { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--dim); text-transform: uppercase; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .abilities-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+  .ability-tag { background: var(--panel); border: 1px solid var(--border); padding: 6px 14px; font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--text); letter-spacing: 1px; }
+  .modal-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .meta-item { background: var(--panel); padding: 14px; border: 1px solid var(--border); }
+  .meta-label { font-family: 'JetBrains Mono', monospace; font-size: 9px; letter-spacing: 2px; color: var(--dim); text-transform: uppercase; margin-bottom: 6px; }
+  .meta-value { font-size: 15px; color: var(--text); }
+  .kill-count-display { text-align: center; padding: 20px; background: var(--panel); border: 1px solid var(--border); margin-bottom: 24px; }
+  .kill-number { font-family: 'Bebas Neue', sans-serif; font-size: 64px; color: var(--red-bright); line-height: 1; text-shadow: 0 0 40px rgba(231,76,60,0.4); }
+  .kill-label { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 3px; color: var(--muted); text-transform: uppercase; margin-top: 4px; }
+
+  .api-docs {
+    background: var(--surface); border: 1px solid var(--border);
+    margin-bottom: 40px; padding: 24px;
+  }
+  .api-docs-title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 4px; color: var(--muted); margin-bottom: 16px; }
+  .endpoint { display: flex; gap: 12px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--border); }
+  .endpoint:last-child { border-bottom: none; }
+  .method { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--gold); letter-spacing: 1px; min-width: 36px; }
+  .path { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: var(--text); }
+  .ep-desc { font-size: 13px; color: var(--dim); font-style: italic; }
+
+  .section-header { display: flex; align-items: baseline; gap: 16px; margin-bottom: 24px; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 4px; color: var(--muted); text-transform: uppercase; }
+  .section-count { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: var(--dim); }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: var(--black); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--red); }
+
+  @media (max-width: 768px) {
+    main { padding: 20px; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    header { padding: 0 20px; }
+    .controls { flex-direction: column; }
+    .search-box { min-width: unset; width: 100%; }
+    .api-docs { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="logo-title">THE FOLLOWING</span>
+    <span class="logo-sub">Character Intelligence</span>
+  </div>
+  <div class="header-right">
+    <span class="api-badge">REST API v1.0</span>
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      <span>IMDB tt1877514</span>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-label">Total Characters</div>
+      <div class="stat-value" id="statTotal">12</div>
+      <div class="stat-sub">Across 3 seasons</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Confirmed Kills</div>
+      <div class="stat-value red" id="statKills">242</div>
+      <div class="stat-sub">On-screen deaths</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Deceased</div>
+      <div class="stat-value" id="statDeceased">7</div>
+      <div class="stat-sub">Did not survive</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Antagonists</div>
+      <div class="stat-value gold" id="statAntag">7</div>
+      <div class="stat-sub">Members of The Following</div>
+    </div>
+  </div>
+
+  <!-- API Endpoints Reference -->
+  <div class="api-docs">
+    <div class="api-docs-title">API Endpoints — localhost:3000</div>
+    <div class="endpoint">
+      <span class="method">GET</span>
+      <span class="path">/api/characters</span>
+      <span class="ep-desc">All characters · filters: role, status, affiliation, season, search</span>
+    </div>
+    <div class="endpoint">
+      <span class="method">GET</span>
+      <span class="path">/api/characters/stats</span>
+      <span class="ep-desc">Series statistics and kill counts</span>
+    </div>
+    <div class="endpoint">
+      <span class="method">GET</span>
+      <span class="path">/api/characters/:id</span>
+      <span class="ep-desc">Single character by ID</span>
+    </div>
+    <div class="endpoint">
+      <span class="method">GET</span>
+      <span class="path">/api/characters/season/:number</span>
+      <span class="ep-desc">Characters filtered by season (1–3)</span>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="search-box">
+      <span class="search-icon">⌕</span>
+      <input type="text" id="searchInput" placeholder="Search characters, actors..." />
+    </div>
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="protagonist">Protagonists</button>
+    <button class="filter-btn" data-filter="antagonist">Antagonists</button>
+    <button class="filter-btn" data-filter="alive">Alive</button>
+    <button class="filter-btn" data-filter="deceased">Deceased</button>
+    <button class="filter-btn" data-season="1">S1</button>
+    <button class="filter-btn" data-season="2">S2</button>
+    <button class="filter-btn" data-season="3">S3</button>
+  </div>
+
+  <div class="section-header">
+    <span class="section-title">Characters</span>
+    <span class="section-count" id="countLabel">12 records</span>
+  </div>
+
+  <div class="characters-grid" id="charactersGrid"></div>
+</main>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-header" id="modalBanner"></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const CHARACTERS = [
+  { id:1, name:"Ryan Hardy", actor:"Kevin Bacon", role:"protagonist", status:"alive", affiliation:"FBI", seasons:[1,2,3], description:"Former FBI agent with a drinking problem who originally caught Joe Carroll. Brought back to help recapture him when he escapes.", abilities:["Criminal profiling","Combat expertise","Interrogation","Tactical planning"], episodeCount:45, firstAppearance:"S01E01 - Pilot", lastAppearance:"S03E15 - Forgive", imageColor:"#1a3a5c", killCount:38, quote:"I wrote a book about a killer. Turns out the killer read it." },
+  { id:2, name:"Joe Carroll", actor:"James Purefoy", role:"antagonist", status:"deceased", affiliation:"The Following", seasons:[1,2,3], description:"Charismatic English literature professor turned serial killer obsessed with Edgar Allan Poe. Leader of a cult of devoted followers.", abilities:["Manipulation","Charisma","Literary knowledge","Strategic planning","Combat"], episodeCount:42, firstAppearance:"S01E01 - Pilot", lastAppearance:"S03E15 - Forgive", imageColor:"#5c1a1a", killCount:89, quote:"Every good story needs a villain. I've simply chosen to live mine." },
+  { id:3, name:"Claire Matthews", actor:"Natalie Zea", role:"supporting", status:"alive", affiliation:"Neutral", seasons:[1,2], description:"Joe Carroll's ex-wife and mother of his son Joey. Becomes deeply entangled in the conflict between Joe and Ryan Hardy.", abilities:["Resourcefulness","Survival instinct","Emotional intelligence"], episodeCount:22, firstAppearance:"S01E01 - Pilot", lastAppearance:"S02E15 - Forgive", imageColor:"#2a4a3a", quote:"I survived. That has to mean something." },
+  { id:4, name:"Emma Hill", actor:"Valorie Curry", role:"antagonist", status:"deceased", affiliation:"The Following", seasons:[1,2,3], description:"One of Joe Carroll's most devoted and dangerous followers. Helped orchestrate his escape and various attacks.", abilities:["Deception","Combat","Manipulation","Infiltration"], episodeCount:38, firstAppearance:"S01E01 - Pilot", lastAppearance:"S03E10 - Evermore", imageColor:"#4a2a4a", killCount:23, quote:"Everything I do, I do for Joe." },
+  { id:5, name:"Mike Weston", actor:"Shawn Ashmore", role:"protagonist", status:"alive", affiliation:"FBI", seasons:[1,2,3], description:"Young and eager FBI agent who becomes Ryan Hardy's partner and close ally throughout the investigation.", abilities:["Investigation","Combat","Technology","Loyalty"], episodeCount:40, firstAppearance:"S01E02 - Chapter Two", lastAppearance:"S03E15 - Forgive", imageColor:"#1a3a4a", killCount:12, quote:"I'm not Hardy. But I'm learning." },
+  { id:6, name:"Debra Parker", actor:"Annie Parisse", role:"protagonist", status:"deceased", affiliation:"FBI", seasons:[1,2], description:"FBI agent and expert on cults who leads the task force investigating Joe Carroll's following.", abilities:["Cult psychology","Leadership","Investigation","Profiling"], episodeCount:23, firstAppearance:"S01E01 - Pilot", lastAppearance:"S02E03 - Trust Me", imageColor:"#3a2a1a", quote:"Cults don't just happen. Someone builds them with purpose." },
+  { id:7, name:"Jacob Wells", actor:"Nico Tortorella", role:"antagonist", status:"deceased", affiliation:"The Following", seasons:[1,2], description:"A member of Joe's cult who struggled with his own capacity for violence while maintaining deep loyalty to his leader.", abilities:["Deception","Infiltration","Emotional manipulation"], episodeCount:21, firstAppearance:"S01E01 - Pilot", lastAppearance:"S02E09 - Unmasked", imageColor:"#2a3a2a", killCount:7, quote:"I never wanted to be a killer. But here we are." },
+  { id:8, name:"Mark Gray", actor:"Sam Underwood", role:"antagonist", status:"deceased", affiliation:"The Following", seasons:[2,3], description:"One of twin brothers who become major threats in later seasons. Deeply disturbed and obsessed with revenge.", abilities:["Unpredictability","Violence","Tracking","Disguise"], episodeCount:24, firstAppearance:"S02E01 - Resurrection", lastAppearance:"S03E14 - Dead or Alive", imageColor:"#3a1a2a", killCount:15, quote:"Grief is just love with nowhere to go." },
+  { id:9, name:"Luke Gray", actor:"Sam Underwood", role:"antagonist", status:"deceased", affiliation:"The Following", seasons:[2], description:"Mark's twin brother, equally dangerous and unhinged. Together they form a terrifying duo with a shared obsession.", abilities:["Violence","Manipulation","Twin coordination"], episodeCount:14, firstAppearance:"S02E01 - Resurrection", lastAppearance:"S02E15 - Forgive", imageColor:"#2a1a3a", killCount:19 },
+  { id:10, name:"Lily Gray", actor:"Connie Nielsen", role:"antagonist", status:"deceased", affiliation:"The Following", seasons:[2], description:"A wealthy and sophisticated woman who leads her own cult and becomes a major antagonist in Season 2.", abilities:["Wealth","Manipulation","Leadership","Strategic planning"], episodeCount:11, firstAppearance:"S02E01 - Resurrection", lastAppearance:"S02E11 - Freedom", imageColor:"#4a3a1a", killCount:8, quote:"Power is simply the ability to bend others to your will." },
+  { id:11, name:"Max Hardy", actor:"Jessica Stroup", role:"protagonist", status:"alive", affiliation:"FBI", seasons:[2,3], description:"Ryan Hardy's niece and a NYPD detective who becomes involved in helping him track down killers.", abilities:["Investigation","Combat","Resourcefulness","Loyalty"], episodeCount:29, firstAppearance:"S02E01 - Resurrection", lastAppearance:"S03E15 - Forgive", imageColor:"#1a4a3a", quote:"Family means you don't walk away." },
+  { id:12, name:"Theo Noble", actor:"Michael Ealy", role:"antagonist", status:"deceased", affiliation:"Other", seasons:[3], description:"A mysterious and highly skilled serial killer who becomes the primary antagonist in Season 3.", abilities:["Hacking","Identity theft","Tactical expertise","Psychological manipulation"], episodeCount:15, firstAppearance:"S03E01 - New Blood", lastAppearance:"S03E14 - Dead or Alive", imageColor:"#1a2a4a", killCount:31, quote:"I've been hiding my whole life. You'll never find me." }
+];
+
+let currentFilter = 'all';
+let currentSeason = null;
+let searchTerm = '';
+
+function getFiltered() {
+  return CHARACTERS.filter(c => {
+    if (currentFilter === 'protagonist' || currentFilter === 'antagonist') {
+      if (c.role !== currentFilter) return false;
+    } else if (currentFilter === 'alive' || currentFilter === 'deceased') {
+      if (c.status !== currentFilter) return false;
+    }
+    if (currentSeason && !c.seasons.includes(currentSeason)) return false;
+    if (searchTerm) {
+      const q = searchTerm.toLowerCase();
+      if (!c.name.toLowerCase().includes(q) && !c.actor.toLowerCase().includes(q) && !c.description.toLowerCase().includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderCharacters() {
+  const chars = getFiltered();
+  const grid = document.getElementById('charactersGrid');
+  document.getElementById('countLabel').textContent = `${chars.length} records`;
+
+  grid.innerHTML = chars.map((c, i) => `
+    <div class="char-card" onclick="openModal(${c.id})" style="animation-delay:${i*0.04}s">
+      <div class="char-banner" style="background:${c.imageColor}"></div>
+      <div class="char-body">
+        <div class="char-top">
+          <div class="char-name">${c.name}</div>
+          <div class="char-id">#${String(c.id).padStart(3,'0')}</div>
+        </div>
+        <div class="char-actor">${c.actor}</div>
+        <div class="char-desc">${c.description}</div>
+        <div class="char-tags">
+          <span class="tag tag-role-${c.role}">${c.role}</span>
+          <span class="tag tag-status-${c.status}">${c.status}</span>
+          <span class="tag tag-affiliation">${c.affiliation}</span>
+        </div>
+        <div class="char-footer">
+          <span class="char-episodes">${c.episodeCount} episodes</span>
+          <div style="display:flex;align-items:center;gap:12px">
+            ${c.killCount !== undefined ? `<span class="kill-badge">✕ ${c.killCount}</span>` : ''}
+            <div class="char-seasons">
+              ${[1,2,3].map(s => `<div class="season-dot ${c.seasons.includes(s)?'active':''}">${s}</div>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function openModal(id) {
+  const c = CHARACTERS.find(x => x.id === id);
+  if (!c) return;
+  document.getElementById('modalBanner').style.background = c.imageColor;
+  document.getElementById('modalBody').innerHTML = `
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <div class="modal-name">${c.name}</div>
+    <div class="modal-actor">Portrayed by ${c.actor}</div>
+    <div class="modal-tags">
+      <span class="tag tag-role-${c.role}">${c.role}</span>
+      <span class="tag tag-status-${c.status}">${c.status}</span>
+      <span class="tag tag-affiliation">${c.affiliation}</span>
+    </div>
+    ${c.quote ? `<div class="modal-quote">"${c.quote}"</div>` : ''}
+    <div class="modal-desc">${c.description}</div>
+    ${c.killCount !== undefined ? `
+    <div class="kill-count-display">
+      <div class="kill-number">${c.killCount}</div>
+      <div class="kill-label">Confirmed Kill Count</div>
+    </div>` : ''}
+    <div class="modal-section-title">Abilities & Skills</div>
+    <div class="abilities-list">
+      ${c.abilities.map(a => `<div class="ability-tag">${a}</div>`).join('')}
+    </div>
+    <div class="modal-section-title">Series Details</div>
+    <div class="modal-meta-grid">
+      <div class="meta-item"><div class="meta-label">First Appearance</div><div class="meta-value">${c.firstAppearance}</div></div>
+      <div class="meta-item"><div class="meta-label">Last Appearance</div><div class="meta-value">${c.lastAppearance}</div></div>
+      <div class="meta-item"><div class="meta-label">Episodes</div><div class="meta-value">${c.episodeCount}</div></div>
+      <div class="meta-item"><div class="meta-label">Seasons</div><div class="meta-value">${c.seasons.map(s => `S${s}`).join(', ')}</div></div>
+    </div>
+  `;
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+}
+
+document.querySelectorAll('[data-filter]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-filter]').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFilter = btn.dataset.filter;
+    renderCharacters();
+  });
+});
+
+document.querySelectorAll('[data-season]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const s = parseInt(btn.dataset.season);
+    if (currentSeason === s) {
+      currentSeason = null;
+      btn.classList.remove('active-season');
+    } else {
+      document.querySelectorAll('[data-season]').forEach(b => b.classList.remove('active-season'));
+      currentSeason = s;
+      btn.classList.add('active-season');
+    }
+    renderCharacters();
+  });
+});
+
+let searchTimeout;
+document.getElementById('searchInput').addEventListener('input', e => {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(() => { searchTerm = e.target.value; renderCharacters(); }, 200);
+});
+
+document.getElementById('modalOverlay').addEventListener('click', e => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+
+renderCharacters();
+</script>
+</body>
+</html>
